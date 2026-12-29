@@ -1,7 +1,7 @@
 (function () {
   var WP = window.WP, A = WP.app, h = A.h, S = WP.store, D = WP.dates;
   var PER = { weekly: 52 / 12, monthly: 1, yearly: 1 / 12 };
-  var bill = fresh('bills'), bet = fresh('bets');
+  var bill = fresh('bills'), bet = fresh('bets'), sport = fresh('sports');
   function fresh(list) { return list === 'bills' ? { id: null, name: '', amount: '', every: 'monthly', due: '' } : { id: null, date: A.today(), name: '', amount: '' }; }
   function gbp(n) { return (n < 0 ? '−£' : '£') + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function nextDue(b) {
@@ -18,7 +18,15 @@
     A.toast('Removed', function () { put(list, x); }); A.render();
   }
   function input(d, key, label, attrs) {
-    return h('label', { style: 'flex:1 1 8rem' }, label, h('input.field', Object.assign({ value: d[key], 'data-fk': (d === bill ? 'bill-' : 'bet-') + key, style: 'width:100%', oninput: function () { d[key] = this.value; } }, attrs)));
+    return h('label', { style: 'flex:1 1 8rem' }, label, h('input.field', Object.assign({ value: d[key], 'data-fk': (d === bill ? 'bill-' : d === sport ? 'sport-' : 'bet-') + key, style: 'width:100%', oninput: function () { d[key] = this.value; } }, attrs)));
+  }
+  function reset(list) { if (list === 'bills') bill = fresh(list); else if (list === 'sports') sport = fresh(list); else bet = fresh(list); }
+  function sportsPanel(all, t) {
+    var list = all.slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
+    var total = function (n) { return gbp(list.reduce(function (sum, x) { return x.date.indexOf(t.slice(0, n)) === 0 ? sum + x.amount : sum; }, 0)); };
+    return panel('Matched betting · Sports log', 'This month ' + total(7) + ' · This year ' + total(4) + ' · All time ' + total(0),
+      form('sports', sport, [input(sport, 'date', 'Date', { type: 'date' }), input(sport, 'name', 'Bookmaker or offer'), input(sport, 'amount', 'Profit £ (minus for a loss)', { type: 'text' })]),
+      list.slice(0, 50).map(function (x) { return row('sports', x, D.label(x.date, t, { long: true })); }));
   }
   function save(list, d, e) {
     e.preventDefault();
@@ -28,7 +36,7 @@
     if (list === 'bills') { x.every = d.every; x.due = d.due || null; if (x.due) x.day = +x.due.slice(8); }
     else x.date = d.date || A.today();
     put(list, x);
-    if (list === 'bills') bill = fresh(list); else bet = fresh(list);
+    reset(list);
     A.render();
   }
   function row(list, x, meta, extra) {
@@ -37,7 +45,7 @@
       extra,
       h('button.btn.small', { type: 'button', text: 'Edit', onclick: function () {
         var d = Object.assign({}, x, { amount: String(x.amount), due: x.due || '' });
-        if (list === 'bills') bill = d; else bet = d; A.render();
+        if (list === 'bills') bill = d; else if (list === 'sports') sport = d; else bet = d; A.render();
       } }),
       h('button.btn.small', { type: 'button', text: 'Delete', onclick: function () { remove(list, x); } }));
   }
@@ -49,7 +57,7 @@
   function form(list, d, fields) {
     return h('form', { onsubmit: function (e) { save(list, d, e); }, style: 'display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-end' }, fields,
       h('button.btn.solid', { type: 'submit', text: d.id ? 'Save changes' : 'Add' }),
-      d.id ? h('button.btn', { type: 'button', text: 'Cancel', onclick: function () { if (list === 'bills') bill = fresh(list); else bet = fresh(list); A.render(); } }) : null);
+      d.id ? h('button.btn', { type: 'button', text: 'Cancel', onclick: function () { reset(list); A.render(); } }) : null);
   }
   /* Spreadsheet import. Rows come in as arrays; dates are read day first. */
   function num(v) {
@@ -167,7 +175,7 @@
                 put('bills', Object.assign({}, x, { due: nextDue(x) })); A.toast('Marked as paid', function () { put('bills', x); }); A.render();
               } }) : null);
             })),
-          panel('Matched betting', 'This month ' + total(7) + ' · This year ' + total(4) + ' · All time ' + total(0) + ' · EV ' + gbp(bets.reduce(function (n, x) { return n + (x.ev || 0); }, 0)),
+          panel('Matched betting · Casino log', 'This month ' + total(7) + ' · This year ' + total(4) + ' · All time ' + total(0) + ' · EV ' + gbp(bets.reduce(function (n, x) { return n + (x.ev || 0); }, 0)),
             h('div', null, linkBox(), reading ? h('p', { key: 'r', text: 'Reading…' }) : h('label', { key: 'f-' + picks }, 'Import from Excel or CSV ', h('input', { type: 'file', accept: '.xlsx,.xls,.csv', onchange: importFile })),
             form('bets', bet, [input(bet, 'date', 'Date', { type: 'date' }), input(bet, 'name', 'Bookmaker or offer'), input(bet, 'amount', 'Profit £ (minus for a loss)', { type: 'text' })])),
             bets.slice(0, 50).map(function (x) {
@@ -175,7 +183,8 @@
               return h('li', { key: x.id, style: 'padding:.5rem 0;border-bottom:1px solid var(--hair)' },
                 h('div', { text: D.label(x.date, t, { long: true }) }),
                 h('small', { text: 'Total profit/loss ' + gbp(x.tpl || 0) + ' · Total EV ' + gbp(x.tev || 0), style: 'color:var(--mist)' }));
-            })))));
+            })),
+          sportsPanel(m.sports, t))));
     }
   };
 })();
