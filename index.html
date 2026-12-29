@@ -235,7 +235,7 @@ textarea.ed-i { height: calc(100% + .36rem); padding-top: .18rem; resize: none; 
 .flip { color: var(--ice); padding: 0; text-decoration: underline dashed; text-underline-offset: .22em; text-decoration-color: rgba(238, 244, 251, .6); }
 .said { animation: said-in .2s var(--ease-out); }
 @keyframes said-in { from { opacity: 0; } }
-.shelf { flex: 0 1 auto; margin-top: auto; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .8fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1rem; min-height: 0; }
+.shelf { flex: 0 1 auto; margin-top: auto; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1rem; min-height: 0; }
 .plan .scroll.fits { -webkit-mask-image: none; mask-image: none; }   /* nothing out of sight, so nothing fades */
 .plan-foot { display: flex; justify-content: space-between; gap: 1rem; flex: none; }
 .plan-foot .more-link:nth-child(2) { margin-left: auto; }
@@ -250,7 +250,7 @@ textarea.ed-i { height: calc(100% + .36rem); padding-top: .18rem; resize: none; 
   .water .sizes { grid-column: 2; grid-row: 3; justify-content: flex-start; align-content: flex-end; }
 }
 @media (min-width: 1001px) {
-  .shelf { flex: none; height: 13.4rem; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.15fr) minmax(0, .85fr) minmax(0, .75fr); }
+  .shelf { flex: none; height: 13.4rem; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.15fr) minmax(0, .85fr); }
   .shelf > .side { display: contents; }
   .tfocus .lengths { flex-direction: column; gap: .35rem; }
   .tfocus .lengths .btn { flex: none; }
@@ -4525,7 +4525,7 @@ i.now { background: var(--lamp); }
     el.focus = h('section.panel.glass.lens.tfocus', { 'aria-label': 'Focus' });
     el.days = h('section.days.glass.lens', { 'aria-label': 'Next 14 days' });
     root = h('div.todayview', null, h('div.top', null, el.date, el.hi, el.ask, el.note),
-      h('div.shelf', null, el.plan, el.water, h('div.side', null, el.habits, el.focus)), el.days);
+      h('div.shelf', null, el.plan, h('div.side', null, el.habits, el.focus)), el.days);
     /* panels follow what is in them, so the bent glass edges are rebuilt whenever a panel changes size */
     if (window.ResizeObserver) { var ro = new ResizeObserver(function () { WP.glass.refresh(); countMore(); }); [el.plan, el.water, el.habits].forEach(function (x) { ro.observe(x); }); }
   }
