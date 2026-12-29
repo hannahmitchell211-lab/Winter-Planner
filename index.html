@@ -2622,7 +2622,8 @@ i.now { background: var(--lamp); }
     if (a && a.start > 0 && a.length > 0) b.focus.active = { start: +a.start, length: +a.length, pausedAt: a.pausedAt > 0 ? +a.pausedAt : null, paused: +a.paused || 0, itemId: a.itemId ? String(a.itemId) : null, label: str(a.label, 300) };
     b.library = arr(d.library).filter(function (x) { return x && x.id && typeof x.title === 'string'; }).map(function (x) {
       var o = { id: String(x.id), type: x.type === 'movie' ? 'movie' : 'tv', title: str(x.title, 300), date: D.isDateStr(x.date) ? x.date : null };
-      if (o.type === 'tv') { o.season = x.season >= 1 ? Math.round(x.season) : 1; o.episode = x.episode >= 1 ? Math.round(x.episode) : 1; }
+      if (x.later) o.later = true;
+      if (o.type === 'tv') { o.season = x.season >= 1 ? Math.round(x.season) : 1; o.episode = x.episode >= 1 ? Math.round(x.episode) : 1; o.watching = !!x.watching; if (x.total >= 1) o.total = Math.round(x.total); }
       return o;
     });
     b.journal = dateMap(d.journal, function (e) {
