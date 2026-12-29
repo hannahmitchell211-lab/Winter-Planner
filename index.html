@@ -732,7 +732,7 @@ i.now { background: var(--lamp); }
 @media (max-width: 760px) {
   .app { display: block; }
   .rail { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; width: auto; margin: 0; border-radius: 1.3rem 1.3rem 0 0; flex-direction: row; padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom, 0px)); gap: 0; background: rgba(9, 15, 25, .62); }
-  .rail-main { flex-direction: row; flex: 6; gap: 0; }
+  .rail-main { flex-direction: row; flex: 7; gap: 0; }
   .rail button { flex: 1; min-width: 0; padding: .5rem 0 .4rem; font-size: .72rem; min-height: 3.2rem; border-radius: .9rem; gap: .2rem; }
   .rail button span { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
   .rail .icon { width: 1.3rem; height: 1.3rem; }
@@ -2548,7 +2548,7 @@ i.now { background: var(--lamp); }
     return {
       v: VERSION,
       profile: { name: '', setup: false, unit: d.unit, target: d.unit === 'oz' ? 64 * WP.parse.OZ : 2000, weekStart: d.weekStart, clock: d.clock, reminders: false, sound: false, glass: { oz: 8, ml: 250 }, sizes: { oz: [4, 16, 24], ml: [125, 500, 750] }, lengths: [25, 50, 90], weekView: 'week' },
-      items: [], water: {}, habits: [], goals: [], focus: { sessions: [], active: null }, journal: {}
+      items: [], water: {}, habits: [], goals: [], focus: { sessions: [], active: null }, journal: {}, library: []
     };
   }
   function arr(x) { return Array.isArray(x) ? x : []; }
@@ -2620,6 +2620,11 @@ i.now { background: var(--lamp); }
     var f = obj(d.focus), a = f.active;
     b.focus.sessions = arr(f.sessions).filter(function (s) { return s && D.isDateStr(s.date) && s.minutes > 0; }).map(function (s) { return { id: String(s.id || uid()), date: s.date, minutes: Math.round(s.minutes), label: str(s.label, 300), at: +s.at || 0 }; });
     if (a && a.start > 0 && a.length > 0) b.focus.active = { start: +a.start, length: +a.length, pausedAt: a.pausedAt > 0 ? +a.pausedAt : null, paused: +a.paused || 0, itemId: a.itemId ? String(a.itemId) : null, label: str(a.label, 300) };
+    b.library = arr(d.library).filter(function (x) { return x && x.id && typeof x.title === 'string'; }).map(function (x) {
+      var o = { id: String(x.id), type: x.type === 'movie' ? 'movie' : 'tv', title: str(x.title, 300), date: D.isDateStr(x.date) ? x.date : null };
+      if (o.type === 'tv') { o.season = x.season >= 1 ? Math.round(x.season) : 1; o.episode = x.episode >= 1 ? Math.round(x.episode) : 1; }
+      return o;
+    });
     b.journal = dateMap(d.journal, function (e) {
       e = obj(e); var o = { text: str(e.text, 50000), mood: e.mood >= 1 && e.mood <= 5 ? Math.round(e.mood) : null };
       return o.text || o.mood ? o : null;
@@ -3092,7 +3097,7 @@ i.now { background: var(--lamp); }
 (function () {
   'use strict';
   var WP = window.WP, D = WP.dates, S = WP.store, P = WP.parse, C = WP.change;
-  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['focus', 'Focus'], ['journal', 'Journal']];
+  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['focus', 'Focus'], ['journal', 'Journal'], ['library', 'Library']];
   var ui = { view: 'today', day: null, week: null, weekMode: S.get().profile.weekView, query: '', goalOpen: null, journalDay: null, journalQuery: '', habitEdit: null, focusLen: 25, focusItem: '', pour: null };
   var views = {}, viewEl, sheetRefresh = null, sheetGuard = null, lastDay = null, toastTimer = 0, focusTimer = 0, audio = null;
 
@@ -3191,6 +3196,7 @@ i.now { background: var(--lamp); }
     goals: 'M3 20l6.5-10.5 3.5 5.5 2.5-3.5L21 20z M9.5 9.5V4l4 1.5-4 1.5',
     habits: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16z M8.5 12.2l2.4 2.4 4.6-5',
     focus: 'M12 7a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M12 10.5V14 M9.5 3.5h5 M12 3.5V7',
+    library: 'M4 6h16v12H4z M10 9.5l5 2.5-5 2.5z M8 21h8',
     journal: 'M6 4h11a1 1 0 0 1 1 1v15H7.5A1.5 1.5 0 0 1 6 18.5z M6 18.5A1.5 1.5 0 0 1 7.5 17H18 M9.5 8h5 M9.5 11h3.5',
     settings: 'M4 7h10 M18 7h2 M16 5v4 M4 17h2 M10 17h10 M8 15v4',
     plus: 'M12 5v14 M5 12h14', x: 'M6 6l12 12 M18 6L6 18', left: 'M14.5 6l-6 6 6 6', right: 'M9.5 6l6 6-6 6',
@@ -3985,7 +3991,7 @@ i.now { background: var(--lamp); }
       return;
     }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || $('sheet').open || $('app').hidden || Date.now() - typedAt < 1200) return;
-    if (e.key >= '1' && e.key <= '6') { go(MENUS[+e.key - 1][0], { quiet: true }); }
+    if (e.key >= '1' && e.key <= '7') { go(MENUS[+e.key - 1][0], { quiet: true }); }
     else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); jumpToAsk(); }
     else if (e.key === '/') { e.preventDefault(); go('week', { quiet: true }); var q = $('search'); if (q) q.focus(); }
   }
@@ -5786,6 +5792,7 @@ i.now { background: var(--lamp); }
 })();
 
 </script>
+<script src="library.js"></script>
 <script>WP.app.start();</script>
 <script src="config.js"></script>
 <script src="sync.js"></script>
