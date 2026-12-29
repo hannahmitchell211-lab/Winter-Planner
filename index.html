@@ -4511,7 +4511,7 @@ i.now { background: var(--lamp); }
     /* the panel is short and shows the next few things; this opens the whole day */
     el.planMore = h('button.link.more-link', { type: 'button', hidden: true, onclick: function () { A.openDay(viewDay()); } });
     /* what is left from earlier days folds into one line, so today's plan is what shows */
-    el.planLate = h('button.link.more-link', { type: 'button', hidden: true, 'data-fk': 'late', onclick: function () { ui.lateOpen = !ui.lateOpen; autoTop = null; A.render(); } });
+    el.planLate = h('button.link.more-link', { type: 'button', hidden: true, 'data-fk': 'late', onclick: function () { ui.lateOpen = ui.lateOpen === false; autoTop = null; A.render(); } });
     el.planFoot = h('div.plan-foot', null, el.planMore, el.planLate);
     el.plan = h('section.panel.glass.lens.plan', { 'aria-label': 'Plan' }, el.planHead, el.planBody, el.planFoot);
     el.planBody.addEventListener('scroll', function () { if (!moreQueued) moreQueued = requestAnimationFrame(countMore); }, { passive: true });
@@ -4688,8 +4688,8 @@ i.now { background: var(--lamp); }
   }
   function drawPlan() {
     var t = A.today(), day = viewDay(), isToday = day === t, list = A.occurrences(day), late = isToday ? A.overdue() : [], nm = A.nowMin(), p = A.profile(), open;
-    if (!late.length) ui.lateOpen = false;
-    open = late.length > 0 && !!ui.lateOpen;
+    if (!late.length) ui.lateOpen = undefined;
+    open = late.length > 0 && ui.lateOpen !== false;
     el.planLate.hidden = !late.length; el.planLate.textContent = open ? 'Hide earlier ones' : late.length ? lateText(late, t) : ''; el.planLate.setAttribute('aria-expanded', String(open));
     var doneN = list.filter(function (o) { return o.done; }).length;
     A.patch(el.planHead, h('h2', { text: isToday ? 'Today' : D.label(day, t, { long: true }) }),
