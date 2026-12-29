@@ -732,7 +732,7 @@ i.now { background: var(--lamp); }
 @media (max-width: 760px) {
   .app { display: block; }
   .rail { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; width: auto; margin: 0; border-radius: 1.3rem 1.3rem 0 0; flex-direction: row; padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom, 0px)); gap: 0; background: rgba(9, 15, 25, .62); }
-  .rail-main { flex-direction: row; flex: 8; gap: 0; }
+  .rail-main { flex-direction: row; flex: 7; gap: 0; }
   .rail button { flex: 1; min-width: 0; padding: .5rem 0 .4rem; font-size: .72rem; min-height: 3.2rem; border-radius: .9rem; gap: .2rem; }
   .rail button span { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
   .rail .icon { width: 1.3rem; height: 1.3rem; }
@@ -3101,7 +3101,7 @@ i.now { background: var(--lamp); }
 (function () {
   'use strict';
   var WP = window.WP, D = WP.dates, S = WP.store, P = WP.parse, C = WP.change;
-  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['focus', 'Focus'], ['journal', 'Journal'], ['library', 'Library'], ['favourites', 'Faves']];
+  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['journal', 'Journal'], ['library', 'Library'], ['favourites', 'Faves']];
   var ui = { view: 'today', day: null, week: null, weekMode: S.get().profile.weekView, query: '', goalOpen: null, journalDay: null, journalQuery: '', habitEdit: null, focusLen: 25, focusItem: '', pour: null };
   var views = {}, viewEl, sheetRefresh = null, sheetGuard = null, lastDay = null, toastTimer = 0, focusTimer = 0, audio = null;
 
@@ -3996,7 +3996,7 @@ i.now { background: var(--lamp); }
       return;
     }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || $('sheet').open || $('app').hidden || Date.now() - typedAt < 1200) return;
-    if (e.key >= '1' && e.key <= '8') { go(MENUS[+e.key - 1][0], { quiet: true }); }
+    if (e.key >= '1' && e.key <= '7') { go(MENUS[+e.key - 1][0], { quiet: true }); }
     else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); jumpToAsk(); }
     else if (e.key === '/') { e.preventDefault(); go('week', { quiet: true }); var q = $('search'); if (q) q.focus(); }
   }
@@ -4750,7 +4750,7 @@ i.now { background: var(--lamp); }
   function drawFocus() {
     var st = A.focus.state(), tot = A.focusTotals();
     focusOn = !!st;
-    var head = h('div.head', null, h('h2', null, h('button.headlink', { type: 'button', text: 'Focus', 'data-fk': 'fgo', onclick: function () { A.go('focus'); } })), h('span.meta', { text: tot.today ? A.fmtMinutes(tot.today) + ' today' : '' }));
+    var head = h('div.head', null, h('h2', { text: 'Focus' }), h('span.meta', { text: tot.today ? A.fmtMinutes(tot.today) + ' today' : '' }));
     if (!st) {
       el.clock = null;
       A.patch(el.focus, head, h('div.lengths', { key: 'pick' }, A.profile().lengths.map(function (n, i) {
