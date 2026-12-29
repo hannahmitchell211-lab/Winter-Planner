@@ -49,7 +49,7 @@
     });
   }
   function local() { return JSON.parse(S.exportText()).data; }
-  function empty(d) { return !d.items.length && !d.habits.length && !d.goals.length && !d.library.length && !Object.keys(d.water).length && !Object.keys(d.journal).length; }
+  function empty(d) { return !d.items.length && !d.habits.length && !d.goals.length && !d.library.length && !d.favourites.length && !Object.keys(d.water).length && !Object.keys(d.journal).length; }
   function apply(d) {
     if (same(d, local())) return;
     set('winterPlanner.beforeSync', local());
@@ -64,19 +64,23 @@
     var fresh = Date.now() < s.until ? Promise.resolve(s) : auth('refresh_token', { refresh_token: s.refresh });
     fresh.then(function (s) {
       var q = '/rest/v1/planner?user_id=eq.' + s.id;
-      return call(q + '&select=data,rev', {}, s.token).then(function (rows) {
+      var seen = get(BK);
+      return call(q + '&select=rev', {}, s.token).then(function (head) {
+        if (seen && seen.id === s.id && head[0] && head[0].rev === seen.rev && same(local(), seen.data)) return [{ rev: seen.rev, data: seen.data }];
+        return call(q + '&select=data,rev', {}, s.token);
+      }).then(function (rows) {
         var row = rows[0], last = get(BK), mine = local(), next = mine;
         if (last && last.id !== s.id) last = null;
         if (row) next = last ? merge(last.data, mine, row.data) : empty(mine) ? row.data : merge(undefined, row.data, mine);
-        var done = function (d) { set(BK, { id: s.id, data: d }); say('Synced at ' + new Date().toLocaleTimeString()); };
-        if (row && same(next, row.data)) { apply(next); return done(local()); }
+        var done = function (d, rev) { set(BK, { id: s.id, data: d, rev: rev }); say('Synced at ' + new Date().toLocaleTimeString()); };
+        if (row && same(next, row.data)) { apply(next); return done(local(), row.rev); }
         var send = row
           ? call(q + '&rev=eq.' + row.rev, { method: 'PATCH', body: JSON.stringify({ data: next, rev: row.rev + 1 }) }, s.token)
           : call('/rest/v1/planner', { method: 'POST', body: JSON.stringify({ user_id: s.id, data: next, rev: 1 }) }, s.token);
         return send.then(function (saved) {
           if (!saved.length) return later();
           var now = merge(mine, local(), next);
-          apply(now); done(next);
+          apply(now); done(next, saved[0].rev);
           if (!same(now, next)) later();
         });
       });
