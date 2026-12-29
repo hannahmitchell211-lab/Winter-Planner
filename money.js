@@ -51,6 +51,102 @@
       h('button.btn.solid', { type: 'submit', text: d.id ? 'Save changes' : 'Add' }),
       d.id ? h('button.btn', { type: 'button', text: 'Cancel', onclick: function () { if (list === 'bills') bill = fresh(list); else bet = fresh(list); A.render(); } }) : null);
   }
+  /* Spreadsheet import. Rows come in as arrays; dates are read day first. */
+  function num(v) {
+    if (typeof v === 'number') return v;
+    var t = String(v == null ? '' : v).replace(/[£,\s]/g, '').replace('−', '-');
+    return t && isFinite(t) ? +t : null;
+  }
+  function isoDate(v) {
+    if (typeof v === 'number' && v > 30000) return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 864e5).toISOString().slice(0, 10);
+    var m = String(v || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (!m) return null;
+    var s = m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    return D.isDateStr(s) ? s : null;
+  }
+  /* Only the date and the two running totals are kept: one entry per date. */
+  function fromRows(rows) {
+    var head = -1, col = {}, days = {}, last = null, tpl = 0, tev = 0;
+    rows.some(function (r, i) {
+      var names = Array.from(r, function (c) { return String(c || '').trim().toLowerCase(); });
+      if (names.indexOf('date') < 0 || names.indexOf('total profit/loss') < 0 || names.indexOf('total ev') < 0) return false;
+      names.forEach(function (n, j) { col[n] = j; }); head = i; return true;
+    });
+    if (head < 0) return null;
+    rows.slice(head + 1).forEach(function (r) {
+      last = isoDate(r[col.date]) || last;
+      var p = num(r[col['total profit/loss']]), e = num(r[col['total ev']]);
+      if (!last || (p === null && e === null) || (!days[last] && (p === null || p === tpl) && (e === null || e === tev))) return;
+      var x = days[last] || (days[last] = { id: 'x-' + last, date: last, name: 'Sheet total', amount: 0, ev: 0 });
+      if (p !== null) { x.amount = Math.round((x.amount + p - tpl) * 100) / 100; tpl = p; }
+      if (e !== null) { x.ev = Math.round((x.ev + e - tev) * 100) / 100; tev = e; }
+      x.tpl = tpl; x.tev = tev;
+    });
+    return Object.keys(days).map(function (d) { return days[d]; });
+  }
+  WP.betsFromRows = fromRows;
+  var reading = false, picks = 0;
+  function sheetLibrary() {
+    if (window.XLSX) return Promise.resolve();
+    return new Promise(function (ok, no) {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+      s.onload = ok; s.onerror = function () { s.remove(); no(); };
+      document.head.appendChild(s);
+    });
+  }
+  function importFile() {
+    var file = this.files[0]; if (!file || reading) return;
+    reading = true; A.render();
+    var csv = /\.csv$/i.test(file.name);
+    sheetLibrary().then(function () { return csv ? file.text() : file.arrayBuffer(); }).then(function (data) {
+      var X = window.XLSX, book = X.read(data, { type: csv ? 'string' : 'array', raw: true }), found = null;
+      book.SheetNames.some(function (n) { found = fromRows(X.utils.sheet_to_json(book.Sheets[n], { header: 1, raw: true })); return found && found.length; });
+      if (!found || !found.length) { A.toast('No Date, Total EV and Total Profit/Loss columns found'); return; }
+      var before = S.get().money.bets.slice();
+      S.change(function (s) { s.money.bets = s.money.bets.filter(function (x) { return x.id.indexOf('x-') !== 0; }).concat(found); });
+      A.toast('Imported ' + found.length + ' entries', function () { S.change(function (s) { s.money.bets = before; }); });
+    }).catch(function () { A.toast('Could not read that file. Check your connection.'); })
+      .then(function () { reading = false; picks++; A.render(); });
+  }
+  /* A Google Sheet "published to the web" as CSV, checked automatically. */
+  var fetching = false, checked = '', linkText = null;
+  function sig(list) { return list.map(function (x) { return [x.id, x.date, x.amount, x.ev, x.tpl, x.tev].join('|'); }).sort().join('\n'); }
+  function refresh() {
+    var url = S.get().money.sheet;
+    if (!url || fetching) return;
+    fetching = true;
+    fetch(url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (text) {
+      return sheetLibrary().then(function () {
+        var X = window.XLSX, book = X.read(text, { type: 'string', raw: true });
+        var found = fromRows(X.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { header: 1, raw: true }));
+        if (!found || !found.length) throw 0;
+        if (S.get().money.sheet !== url) return;
+        if (sig(found) !== sig(S.get().money.bets.filter(function (x) { return x.id.indexOf('x-') === 0; }))) {
+          S.change(function (s) { s.money.bets = s.money.bets.filter(function (x) { return x.id.indexOf('x-') !== 0; }).concat(found); });
+        }
+        checked = 'Sheet checked at ' + new Date().toLocaleTimeString();
+      });
+    }).catch(function () { checked = 'Could not read the sheet. Check the link and your connection.'; })
+      .then(function () { fetching = false; if (!A.editing()) A.render(); });
+  }
+  function linkBox() {
+    var saved = S.get().money.sheet;
+    if (saved) return h('div', { key: 'linked', style: 'display:flex;flex-wrap:wrap;gap:.4rem;align-items:center' },
+      h('small', { text: checked || 'Linked to your Google Sheet' }),
+      h('button.btn.small', { type: 'button', text: 'Refresh', onclick: refresh }),
+      h('button.btn.small', { type: 'button', text: 'Unlink', onclick: function () { S.change(function (s) { s.money.sheet = ''; }); checked = ''; A.render(); } }));
+    return h('form', { key: 'link', style: 'display:flex;gap:.4rem;flex-wrap:wrap', onsubmit: function (e) {
+      e.preventDefault(); var v = String(linkText || '').trim();
+      if (v.indexOf('https://docs.google.com/spreadsheets/') !== 0 || v.indexOf('output=csv') < 0) { A.toast('Paste the published CSV link'); return; }
+      S.change(function (s) { s.money.sheet = v; }); linkText = null; A.render(); refresh();
+    } },
+      h('input.field', { type: 'url', value: linkText || '', placeholder: 'Published CSV link', 'aria-label': 'Published CSV link', 'data-fk': 'sheet-url', style: 'flex:1 1 12rem', oninput: function () { linkText = this.value; } }),
+      h('button.btn', { type: 'submit', text: 'Link sheet' }));
+  }
+  setTimeout(refresh, 3000);
+  setInterval(function () { if (!document.hidden) refresh(); }, 15 * 60 * 1000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
   A.views.money = {
     render: function (box) {
       var t = A.today(), m = S.get().money;
@@ -71,9 +167,15 @@
                 put('bills', Object.assign({}, x, { due: nextDue(x) })); A.toast('Marked as paid', function () { put('bills', x); }); A.render();
               } }) : null);
             })),
-          panel('Matched betting', 'This month ' + total(7) + ' · This year ' + total(4) + ' · All time ' + total(0),
-            form('bets', bet, [input(bet, 'date', 'Date', { type: 'date' }), input(bet, 'name', 'Bookmaker or offer'), input(bet, 'amount', 'Profit £ (minus for a loss)', { type: 'text' })]),
-            bets.slice(0, 50).map(function (x) { return row('bets', x, D.label(x.date, t, { long: true })); })))));
+          panel('Matched betting', 'This month ' + total(7) + ' · This year ' + total(4) + ' · All time ' + total(0) + ' · EV ' + gbp(bets.reduce(function (n, x) { return n + (x.ev || 0); }, 0)),
+            h('div', null, linkBox(), reading ? h('p', { key: 'r', text: 'Reading…' }) : h('label', { key: 'f-' + picks }, 'Import from Excel or CSV ', h('input', { type: 'file', accept: '.xlsx,.xls,.csv', onchange: importFile })),
+            form('bets', bet, [input(bet, 'date', 'Date', { type: 'date' }), input(bet, 'name', 'Bookmaker or offer'), input(bet, 'amount', 'Profit £ (minus for a loss)', { type: 'text' })])),
+            bets.slice(0, 50).map(function (x) {
+              if (x.id.indexOf('x-') !== 0) return row('bets', x, D.label(x.date, t, { long: true }));
+              return h('li', { key: x.id, style: 'padding:.5rem 0;border-bottom:1px solid var(--hair)' },
+                h('div', { text: D.label(x.date, t, { long: true }) }),
+                h('small', { text: 'Total profit/loss ' + gbp(x.tpl || 0) + ' · Total EV ' + gbp(x.tev || 0), style: 'color:var(--mist)' }));
+            })))));
     }
   };
 })();

@@ -2548,7 +2548,7 @@ i.now { background: var(--lamp); }
     return {
       v: VERSION,
       profile: { name: '', setup: false, unit: d.unit, target: d.unit === 'oz' ? 64 * WP.parse.OZ : 2000, weekStart: d.weekStart, clock: d.clock, reminders: false, sound: false, glass: { oz: 8, ml: 250 }, sizes: { oz: [4, 16, 24], ml: [125, 500, 750] }, lengths: [25, 50, 90], weekView: 'week' },
-      items: [], water: {}, habits: [], goals: [], focus: { sessions: [], active: null }, journal: {}, money: { bills: [], bets: [] }, activity: { swim: {}, pilates: {} }, library: [], favourites: []
+      items: [], water: {}, habits: [], goals: [], focus: { sessions: [], active: null }, journal: {}, money: { bills: [], bets: [], sheet: '' }, activity: { swim: {}, pilates: {} }, library: [], favourites: []
     };
   }
   function arr(x) { return Array.isArray(x) ? x : []; }
@@ -2632,10 +2632,11 @@ i.now { background: var(--lamp); }
     ['swim', 'pilates'].forEach(function (k) { b.activity[k] = dateMap(obj(d.activity)[k], function (v) {
         if (!v) return null; if (typeof v !== 'object') return 1; var o = {};
         ['distance', 'duration', 'pace', 'hr', 'kcal', 'strokes', 'swolf'].forEach(function (f) { if (v[f]) o[f] = str(String(v[f]), 20); }); return o; }); });
+    b.money.sheet = str(String(obj(d.money).sheet || ''), 500);
     ['bills', 'bets'].forEach(function (k) {
       b.money[k] = arr(obj(d.money)[k]).filter(function (x) { return x && x.id && typeof x.name === 'string' && isFinite(x.amount); }).map(function (x) {
         var o = { id: String(x.id), name: str(x.name, 200), amount: +x.amount };
-        if (k === 'bets') o.date = D.isDateStr(x.date) ? x.date : D.fromDate(new Date());
+        if (k === 'bets') { o.date = D.isDateStr(x.date) ? x.date : D.fromDate(new Date()); ['ev', 'tpl', 'tev'].forEach(function (f) { if (typeof x[f] === 'number' && isFinite(x[f])) o[f] = x[f]; }); }
         else { o.every = x.every === 'weekly' || x.every === 'yearly' ? x.every : 'monthly'; o.due = D.isDateStr(x.due) ? x.due : null; if (x.day >= 1) o.day = +x.day; }
         return o;
       });
