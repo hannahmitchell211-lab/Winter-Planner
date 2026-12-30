@@ -235,7 +235,7 @@ textarea.ed-i { height: calc(100% + .36rem); padding-top: .18rem; resize: none; 
 .flip { color: var(--ice); padding: 0; text-decoration: underline dashed; text-underline-offset: .22em; text-decoration-color: rgba(238, 244, 251, .6); }
 .said { animation: said-in .2s var(--ease-out); }
 @keyframes said-in { from { opacity: 0; } }
-.shelf { flex: 0 1 auto; margin-top: auto; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .8fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1rem; min-height: 0; }
+.shelf { flex: 0 1 auto; margin-top: auto; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1rem; min-height: 0; }
 .plan .scroll.fits { -webkit-mask-image: none; mask-image: none; }   /* nothing out of sight, so nothing fades */
 .plan-foot { display: flex; justify-content: space-between; gap: 1rem; flex: none; }
 .plan-foot .more-link:nth-child(2) { margin-left: auto; }
@@ -250,7 +250,7 @@ textarea.ed-i { height: calc(100% + .36rem); padding-top: .18rem; resize: none; 
   .water .sizes { grid-column: 2; grid-row: 3; justify-content: flex-start; align-content: flex-end; }
 }
 @media (min-width: 1001px) {
-  .shelf { flex: none; height: 13.4rem; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.15fr) minmax(0, .85fr) minmax(0, .75fr); }
+  .shelf { flex: none; height: 13.4rem; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.15fr) minmax(0, .85fr); }
   .shelf > .side { display: contents; }
   .tfocus .lengths { flex-direction: column; gap: .35rem; }
   .tfocus .lengths .btn { flex: none; }
@@ -732,7 +732,7 @@ i.now { background: var(--lamp); }
 @media (max-width: 760px) {
   .app { display: block; }
   .rail { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; width: auto; margin: 0; border-radius: 1.3rem 1.3rem 0 0; flex-direction: row; padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom, 0px)); gap: 0; background: rgba(9, 15, 25, .62); }
-  .rail-main { flex-direction: row; flex: 7; gap: 0; }
+  .rail-main { flex-direction: row; flex: 8; gap: 0; }
   .rail button { flex: 1; min-width: 0; padding: .5rem 0 .4rem; font-size: .72rem; min-height: 3.2rem; border-radius: .9rem; gap: .2rem; }
   .rail button span { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
   .rail .icon { width: 1.3rem; height: 1.3rem; }
@@ -2548,7 +2548,7 @@ i.now { background: var(--lamp); }
     return {
       v: VERSION,
       profile: { name: '', setup: false, unit: d.unit, target: d.unit === 'oz' ? 64 * WP.parse.OZ : 2000, weekStart: d.weekStart, clock: d.clock, reminders: false, sound: false, glass: { oz: 8, ml: 250 }, sizes: { oz: [4, 16, 24], ml: [125, 500, 750] }, lengths: [25, 50, 90], weekView: 'week' },
-      items: [], water: {}, habits: [], goals: [], focus: { sessions: [], active: null }, journal: {}, library: [], favourites: []
+      items: [], water: {}, habits: [], goals: [], focus: { sessions: [], active: null }, journal: {}, money: { bills: [], bets: [], sports: [], sheet: '' }, activity: { swim: {}, pilates: {} }, library: [], favourites: []
     };
   }
   function arr(x) { return Array.isArray(x) ? x : []; }
@@ -2628,6 +2628,18 @@ i.now { background: var(--lamp); }
     });
     b.favourites = arr(d.favourites).filter(function (x) { return x && x.id && typeof x.title === 'string'; }).map(function (x) {
       return { id: String(x.id), title: str(x.title, 200), note: str(x.note || '', 500), image: /^data:image\/jpeg;base64,/.test(x.image) ? x.image : '', added: D.isDateStr(x.added) ? x.added : D.fromDate(new Date()) };
+    });
+    ['swim', 'pilates'].forEach(function (k) { b.activity[k] = dateMap(obj(d.activity)[k], function (v) {
+        if (!v) return null; if (typeof v !== 'object') return 1; var o = {};
+        ['distance', 'duration', 'pace', 'hr', 'kcal', 'strokes', 'swolf'].forEach(function (f) { if (v[f]) o[f] = str(String(v[f]), 20); }); return o; }); });
+    b.money.sheet = str(String(obj(d.money).sheet || ''), 500);
+    ['bills', 'bets', 'sports'].forEach(function (k) {
+      b.money[k] = arr(obj(d.money)[k]).filter(function (x) { return x && x.id && typeof x.name === 'string' && isFinite(x.amount); }).map(function (x) {
+        var o = { id: String(x.id), name: str(x.name, 200), amount: +x.amount };
+        if (k !== 'bills') { o.date = D.isDateStr(x.date) ? x.date : D.fromDate(new Date()); ['ev', 'tpl', 'tev'].forEach(function (f) { if (typeof x[f] === 'number' && isFinite(x[f])) o[f] = x[f]; }); }
+        else { o.every = x.every === 'weekly' || x.every === 'yearly' ? x.every : 'monthly'; o.due = D.isDateStr(x.due) ? x.due : null; if (x.day >= 1) o.day = +x.day; }
+        return o;
+      });
     });
     b.journal = dateMap(d.journal, function (e) {
       e = obj(e); var o = { text: str(e.text, 50000), mood: e.mood >= 1 && e.mood <= 5 ? Math.round(e.mood) : null };
@@ -3101,7 +3113,7 @@ i.now { background: var(--lamp); }
 (function () {
   'use strict';
   var WP = window.WP, D = WP.dates, S = WP.store, P = WP.parse, C = WP.change;
-  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['journal', 'Journal'], ['library', 'Library'], ['favourites', 'Faves']];
+  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['journal', 'Journal'], ['library', 'Library'], ['favourites', 'Faves'], ['money', 'Money']];
   var ui = { view: 'today', day: null, week: null, weekMode: S.get().profile.weekView, query: '', goalOpen: null, journalDay: null, journalQuery: '', habitEdit: null, focusLen: 25, focusItem: '', pour: null };
   var views = {}, viewEl, sheetRefresh = null, sheetGuard = null, lastDay = null, toastTimer = 0, focusTimer = 0, audio = null;
 
@@ -3202,6 +3214,7 @@ i.now { background: var(--lamp); }
     focus: 'M12 7a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M12 10.5V14 M9.5 3.5h5 M12 3.5V7',
     library: 'M4 6h16v12H4z M10 9.5l5 2.5-5 2.5z M8 21h8',
     favourites: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.500-7 10-7 10z',
+    money: 'M3 7h18v11H3z M12 10a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
     journal: 'M6 4h11a1 1 0 0 1 1 1v15H7.5A1.5 1.5 0 0 1 6 18.5z M6 18.5A1.5 1.5 0 0 1 7.5 17H18 M9.5 8h5 M9.5 11h3.5',
     settings: 'M4 7h10 M18 7h2 M16 5v4 M4 17h2 M10 17h10 M8 15v4',
     plus: 'M12 5v14 M5 12h14', x: 'M6 6l12 12 M18 6L6 18', left: 'M14.5 6l-6 6 6 6', right: 'M9.5 6l6 6-6 6',
@@ -3996,7 +4009,7 @@ i.now { background: var(--lamp); }
       return;
     }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || $('sheet').open || $('app').hidden || Date.now() - typedAt < 1200) return;
-    if (e.key >= '1' && e.key <= '7') { go(MENUS[+e.key - 1][0], { quiet: true }); }
+    if (e.key >= '1' && e.key <= '8') { go(MENUS[+e.key - 1][0], { quiet: true }); }
     else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); jumpToAsk(); }
     else if (e.key === '/') { e.preventDefault(); go('week', { quiet: true }); var q = $('search'); if (q) q.focus(); }
   }
@@ -4511,7 +4524,7 @@ i.now { background: var(--lamp); }
     /* the panel is short and shows the next few things; this opens the whole day */
     el.planMore = h('button.link.more-link', { type: 'button', hidden: true, onclick: function () { A.openDay(viewDay()); } });
     /* what is left from earlier days folds into one line, so today's plan is what shows */
-    el.planLate = h('button.link.more-link', { type: 'button', hidden: true, 'data-fk': 'late', onclick: function () { ui.lateOpen = !ui.lateOpen; autoTop = null; A.render(); } });
+    el.planLate = h('button.link.more-link', { type: 'button', hidden: true, 'data-fk': 'late', onclick: function () { ui.lateOpen = ui.lateOpen === false; autoTop = null; A.render(); } });
     el.planFoot = h('div.plan-foot', null, el.planMore, el.planLate);
     el.plan = h('section.panel.glass.lens.plan', { 'aria-label': 'Plan' }, el.planHead, el.planBody, el.planFoot);
     el.planBody.addEventListener('scroll', function () { if (!moreQueued) moreQueued = requestAnimationFrame(countMore); }, { passive: true });
@@ -4525,7 +4538,7 @@ i.now { background: var(--lamp); }
     el.focus = h('section.panel.glass.lens.tfocus', { 'aria-label': 'Focus' });
     el.days = h('section.days.glass.lens', { 'aria-label': 'Next 14 days' });
     root = h('div.todayview', null, h('div.top', null, el.date, el.hi, el.ask, el.note),
-      h('div.shelf', null, el.plan, el.water, h('div.side', null, el.habits, el.focus)), el.days);
+      h('div.shelf', null, el.plan, h('div.side', null, el.habits)), el.days);
     /* panels follow what is in them, so the bent glass edges are rebuilt whenever a panel changes size */
     if (window.ResizeObserver) { var ro = new ResizeObserver(function () { WP.glass.refresh(); countMore(); }); [el.plan, el.water, el.habits].forEach(function (x) { ro.observe(x); }); }
   }
@@ -4688,8 +4701,8 @@ i.now { background: var(--lamp); }
   }
   function drawPlan() {
     var t = A.today(), day = viewDay(), isToday = day === t, list = A.occurrences(day), late = isToday ? A.overdue() : [], nm = A.nowMin(), p = A.profile(), open;
-    if (!late.length) ui.lateOpen = false;
-    open = late.length > 0 && !!ui.lateOpen;
+    if (!late.length) ui.lateOpen = undefined;
+    open = late.length > 0 && ui.lateOpen !== false;
     el.planLate.hidden = !late.length; el.planLate.textContent = open ? 'Hide earlier ones' : late.length ? lateText(late, t) : ''; el.planLate.setAttribute('aria-expanded', String(open));
     var doneN = list.filter(function (o) { return o.done; }).length;
     A.patch(el.planHead, h('h2', { text: isToday ? 'Today' : D.label(day, t, { long: true }) }),
@@ -5459,6 +5472,25 @@ i.now { background: var(--lamp); }
         h('span.grow'), A.editWater(pickd, 'wd-' + pickd, h('b', { text: A.num(A.waterShown(pickd)) + ' ' + p.unit })))
         : run > 1 ? h('p.ysum', { key: 'run', text: run + ' days in a row at target.' }) : null);
   }
+  var actDay = {};
+  function activityPanel() {
+    var t = A.today(), all = S.get().activity;
+    function block(key, label) {
+      var day = actDay[key] || t, log = all[key], on = !!log[day], dots = [], i;
+      var week = 0, month = Object.keys(log).filter(function (d) { return d.slice(0, 7) === t.slice(0, 7); }).length;
+      for (i = 13; i >= 0; i--) { var d = D.addDays(t, -i); if (i < 7 && log[d]) week++; dots.push(h('i', { title: D.label(d, t), style: 'flex:1;height:.8rem;border-radius:.2rem;background:' + (log[d] ? 'var(--lamp)' : 'var(--hair)') })); }
+      return h('section.panel.glass.lens', { key: key, 'aria-label': label, style: 'display:flex;flex-direction:column;gap:.6rem;flex:none' },
+        h('h2', { text: label }),
+        h('label', null, 'Date ', h('input.field', { type: 'date', value: day, max: t, 'data-fk': 'act-date-' + key, onchange: function () { actDay[key] = this.value && this.value < t ? this.value : null; A.render(); } })),
+        h('button.btn' + (on ? '.solid' : ''), { type: 'button', 'aria-pressed': String(on), 'data-fk': 'act-' + key, text: on ? 'Done ✓ (tap to undo)' : 'Mark as done', onclick: function () {
+          S.change(function (s) { if (s.activity[key][day]) delete s.activity[key][day]; else s.activity[key][day] = 1; }); A.render();
+        } }),
+        h('div', { style: 'display:flex;gap:3px', 'aria-hidden': 'true' }, dots),
+        h('small', { text: week + ' in the last 7 days · ' + month + ' this month', style: 'color:var(--mist)' }),
+        key === 'swim' ? WP.swimExtras() : null);
+    }
+    return h('div', { style: 'display:flex;flex-direction:column;gap:1rem;min-height:0;overflow:auto' }, block('swim', 'Swimming'), block('pilates', 'Pilates'));
+  }
   A.views.habits = {
     render: function (box) {
       var list = S.get().habits;
@@ -5475,7 +5507,7 @@ i.now { background: var(--lamp); }
             } }, name, dayPick(newDays, A.render, 'hnd'), h('button.btn.solid', { type: 'submit', text: 'Add habit' })),
             list.length ? h('ul.habits.scroll', null, list.map(habitRow))
               : h('div.empty', null, h('p', { text: 'No habits yet.' }))),
-          waterPanel())));
+          activityPanel())));
     },
     escape: function () { if (ui.habitEdit) { ui.habitEdit = null; noteHabit(); A.render(); } }
   };
@@ -5797,6 +5829,8 @@ i.now { background: var(--lamp); }
 })();
 
 </script>
+<script src="swim.js"></script>
+<script src="money.js"></script>
 <script src="library.js"></script>
 <script src="favourites.js"></script>
 <script>WP.app.start();</script>
