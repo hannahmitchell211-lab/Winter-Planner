@@ -62,6 +62,10 @@
     var x = all[day] || { image: '', text: '' };
     return h('div', { key: 'ph-' + day + x.at, style: 'display:flex;flex-direction:column;gap:.4rem;flex:none' },
       x.image ? h('img', { src: x.image, alt: x.text || 'Photo of the day', style: 'max-height:14rem;max-width:100%;object-fit:contain;border-radius:.6rem;align-self:center' }) : null,
+      x.image ? h('button.btn.small', { type: 'button', text: 'Delete photo', style: 'align-self:center', onclick: function () {
+        var old = all[day]; save(day, '', '');
+        A.toast('Photo deleted', function () { save(day, old.image, old.text); });
+      } }) : null,
       h('label', null, x.image ? 'Change photo ' : 'Add a photo ', h('input', { type: 'file', accept: 'image/*', onchange: function () { if (this.files[0]) choose(day, this.files[0]); } })),
       h('input.field', { type: 'text', value: x.text, maxlength: 140, placeholder: 'A line about this photo', 'aria-label': 'Photo caption', 'data-fk': 'ph-text-' + day, onchange: function () { save(day, all[day] ? all[day].image : '', this.value.trim()); } }),
       status ? h('small', { text: status }) : null);
