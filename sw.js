@@ -1,5 +1,5 @@
-const C = 'planner-v17';
-const FILES = ['./', 'index.html', 'config.js', 'sync.js', 'library.js', 'money.js', 'swim.js', 'favourites.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const C = 'planner-v7';
+const FILES = ['./', 'index.html', 'config.js', 'sync.js', 'library.js', 'favourites.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES))));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
