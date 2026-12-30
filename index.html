@@ -838,7 +838,7 @@ i.now { background: var(--lamp); }
 
 </style>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="planner-180.png">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
@@ -3899,7 +3899,7 @@ i.now { background: var(--lamp); }
   /* ---- reminders: only while the planner is open ---- */
   function notify(title, body, tag) {
     if (!profile().reminders || !('Notification' in window) || Notification.permission !== 'granted') return;
-    var o = { body: body || '', tag: tag || undefined, icon: 'icon-192.png' }; if (navigator.serviceWorker) navigator.serviceWorker.ready.then(function (r) { return r.showNotification(title, o); }).catch(function () { });
+    var o = { body: body || '', tag: tag || undefined, icon: 'planner-192.png' }; if (navigator.serviceWorker) navigator.serviceWorker.ready.then(function (r) { return r.showNotification(title, o); }).catch(function () { });
   }
   function checkReminders() {
     if (!profile().reminders || !('Notification' in window) || Notification.permission !== 'granted') return;
