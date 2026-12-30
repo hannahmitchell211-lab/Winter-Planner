@@ -33,7 +33,7 @@
     return mine;
   }
   function call(path, opts, token) {
-    var h = { apikey: C.key, 'Content-Type': 'application/json', Prefer: 'return=representation' };
+    var h = { apikey: C.key, 'Content-Type': 'application/json', Prefer: (opts && opts.prefer) || 'return=representation' };
     if (token) h.Authorization = 'Bearer ' + token;
     return fetch(base + path, Object.assign({ headers: h, cache: 'no-store' }, opts)).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
@@ -86,6 +86,12 @@
       });
     }).catch(function (e) { say('Not synced: ' + e.message); }).then(function () { busy = false; });
   }
+  WP.cloud = function () {
+    var s = get(SK);
+    if (!ready || !s) return Promise.resolve(null);
+    var fresh = Date.now() < s.until ? Promise.resolve(s) : auth('refresh_token', { refresh_token: s.refresh });
+    return fresh.then(function (s) { return { id: s.id, call: function (path, opts) { return call(path, opts || {}, s.token); } }; });
+  };
   function later() { clearTimeout(timer); timer = setTimeout(run, 2000); }
   WP.syncUI = function () {
     var d = document.createElement('dialog'), s = get(SK);

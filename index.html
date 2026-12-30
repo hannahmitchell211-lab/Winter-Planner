@@ -836,6 +836,8 @@ i.now { background: var(--lamp); }
   #snow { display: none; }
 }
 
+.journalview { overflow-y: auto; }
+.journalview > .two { flex: 0 0 auto; min-height: 46rem; }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="planner-180.png">
@@ -5640,7 +5642,7 @@ i.now { background: var(--lamp); }
       var search = h('input.field', { type: 'search', placeholder: 'Search your journal', 'aria-label': 'Search your journal', value: ui.journalQuery, 'data-fk': 'j-search', dir: 'auto', autocomplete: 'off', oninput: function () { ui.journalQuery = this.value; A.render(); } });
       function jump(d) { if (d && d <= A.today()) goDay(d); }
       var head = D.label(day, t, { long: true }) + (day === t || D.diffDays(day, t) === 1 ? ', ' + D.label(day, null, { plain: true }).replace(/^\w+, /, '') : '');
-      A.patch(box, h('div.pageview.journalview', null, bar('Journal'),
+      A.patch(box, h('div.pageview.journalview', null, bar('Journal'), WP.scrapbook(goDay),
         h('div.two', null,
           h('section.panel.glass.lens.tall.entry', { 'aria-label': 'Entry' },
             h('div.jnav', null,
@@ -5650,6 +5652,7 @@ i.now { background: var(--lamp); }
               h('span.grow'),
               h('button.icon-btn', { type: 'button', 'aria-label': 'Pick a day', title: 'Pick a day', 'data-fk': 'j-pick', onclick: function (e) { if (A.popOpen()) { A.closePop(); return; } A.pickDay(this, { date: day, max: t, keys: e.detail === 0, pick: jump }); } }, icon('week')),
               day !== t ? h('button.btn', { type: 'button', text: 'Today', 'data-fk': 'j-today', onclick: function () { goDay(A.today()); } }) : null),
+            WP.photoBlock(day),
             h('div.moods', { role: 'group', 'aria-label': 'How the day felt' }, MOODS.map(function (m) {
               return h('button', { type: 'button', 'aria-pressed': String(e.mood === m[0]), 'data-fk': 'mood-' + m[0], onclick: function () {
                 jFlush();
@@ -5831,6 +5834,7 @@ i.now { background: var(--lamp); }
 </script>
 <script src="swim.js"></script>
 <script src="money.js"></script>
+<script src="photos.js"></script>
 <script src="library.js"></script>
 <script src="favourites.js"></script>
 <script>WP.app.start();</script>
