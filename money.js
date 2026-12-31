@@ -176,7 +176,11 @@
               } }) : null);
             })),
           panel('Matched betting · Casino log', 'This month ' + total(7) + ' · This year ' + total(4) + ' · All time ' + total(0) + ' · EV ' + gbp(bets.reduce(function (n, x) { return n + (x.ev || 0); }, 0)),
-            h('div', null, linkBox(), reading ? h('p', { key: 'r', text: 'Reading…' }) : h('label', { key: 'f-' + picks }, 'Import from Excel or CSV ', h('input', { type: 'file', accept: '.xlsx,.xls,.csv', onchange: importFile })),
+            h('div', null, bets.length || m.sheet ? h('button.btn.small', { key: 'clear', type: 'button', text: 'Clear log', onclick: function () {
+              var old = m.bets.slice(), link = m.sheet;
+              S.change(function (s) { s.money.bets = []; s.money.sheet = ''; }); checked = ''; A.render();
+              A.toast('Casino log cleared', function () { S.change(function (s) { s.money.bets = old; s.money.sheet = link; }); });
+            } }) : null, linkBox(), reading ? h('p', { key: 'r', text: 'Reading…' }) : h('label', { key: 'f-' + picks }, 'Import from Excel or CSV ', h('input', { type: 'file', accept: '.xlsx,.xls,.csv', onchange: importFile })),
             form('bets', bet, [input(bet, 'date', 'Date', { type: 'date' }), input(bet, 'name', 'Bookmaker or offer'), input(bet, 'amount', 'Profit £ (minus for a loss)', { type: 'text' })])),
             bets.slice(0, 50).map(function (x) {
               if (x.id.indexOf('x-') !== 0) return row('bets', x, D.label(x.date, t, { long: true }));
