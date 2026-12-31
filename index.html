@@ -732,7 +732,7 @@ i.now { background: var(--lamp); }
 @media (max-width: 760px) {
   .app { display: block; }
   .rail { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; width: auto; margin: 0; border-radius: 1.3rem 1.3rem 0 0; flex-direction: row; padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom, 0px)); gap: 0; background: rgba(9, 15, 25, .62); }
-  .rail-main { flex-direction: row; flex: 8; gap: 0; }
+  .rail-main { flex-direction: row; flex: 9; gap: 0; }
   .rail button { flex: 1; min-width: 0; padding: .5rem 0 .4rem; font-size: .72rem; min-height: 3.2rem; border-radius: .9rem; gap: .2rem; }
   .rail button span { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
   .rail .icon { width: 1.3rem; height: 1.3rem; }
@@ -838,6 +838,7 @@ i.now { background: var(--lamp); }
 
 .journalview { overflow-y: auto; }
 .journalview > .two { flex: 0 0 auto; min-height: 46rem; }
+@media (max-width: 520px) { .rail button { font-size: .6rem !important; padding-left: 0 !important; padding-right: 0 !important; min-width: 0; } }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="planner-180.png">
@@ -2550,7 +2551,7 @@ i.now { background: var(--lamp); }
     return {
       v: VERSION,
       profile: { name: '', setup: false, unit: d.unit, target: d.unit === 'oz' ? 64 * WP.parse.OZ : 2000, weekStart: d.weekStart, clock: d.clock, reminders: false, sound: false, glass: { oz: 8, ml: 250 }, sizes: { oz: [4, 16, 24], ml: [125, 500, 750] }, lengths: [25, 50, 90], weekView: 'week' },
-      items: [], water: {}, habits: [], goals: [], focus: { sessions: [], active: null }, journal: {}, money: { bills: [], bets: [], sports: [], sheet: '' }, activity: { swim: {}, pilates: {} }, library: [], favourites: []
+      items: [], water: {}, habits: [], goals: [], focus: { sessions: [], active: null }, journal: {}, move: { date: '2027-01-31', tasks: [] }, money: { bills: [], bets: [], sports: [], sheet: '' }, activity: { swim: {}, pilates: {} }, library: [], favourites: []
     };
   }
   function arr(x) { return Array.isArray(x) ? x : []; }
@@ -2634,6 +2635,11 @@ i.now { background: var(--lamp); }
     ['swim', 'pilates'].forEach(function (k) { b.activity[k] = dateMap(obj(d.activity)[k], function (v) {
         if (!v) return null; if (typeof v !== 'object') return 1; var o = {};
         ['distance', 'duration', 'pace', 'hr', 'kcal', 'strokes', 'swolf'].forEach(function (f) { if (v[f]) o[f] = str(String(v[f]), 20); }); return o; }); });
+    var mv = obj(d.move);
+    if (typeof mv.date === 'string') b.move.date = D.isDateStr(mv.date) ? mv.date : '';
+    b.move.tasks = arr(mv.tasks).filter(function (x) { return x && x.id && typeof x.title === 'string'; }).map(function (x) {
+      return { id: String(x.id), title: str(x.title, 200), group: x.group >= 0 && x.group < 5 ? Math.round(x.group) : 0, due: D.isDateStr(x.due) ? x.due : null, done: !!x.done };
+    });
     b.money.sheet = str(String(obj(d.money).sheet || ''), 500);
     ['bills', 'bets', 'sports'].forEach(function (k) {
       b.money[k] = arr(obj(d.money)[k]).filter(function (x) { return x && x.id && typeof x.name === 'string' && isFinite(x.amount); }).map(function (x) {
@@ -3115,7 +3121,7 @@ i.now { background: var(--lamp); }
 (function () {
   'use strict';
   var WP = window.WP, D = WP.dates, S = WP.store, P = WP.parse, C = WP.change;
-  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['journal', 'Journal'], ['library', 'Library'], ['favourites', 'Faves'], ['money', 'Money']];
+  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['journal', 'Journal'], ['library', 'Library'], ['favourites', 'Faves'], ['money', 'Money'], ['move', 'Move']];
   var ui = { view: 'today', day: null, week: null, weekMode: S.get().profile.weekView, query: '', goalOpen: null, journalDay: null, journalQuery: '', habitEdit: null, focusLen: 25, focusItem: '', pour: null };
   var views = {}, viewEl, sheetRefresh = null, sheetGuard = null, lastDay = null, toastTimer = 0, focusTimer = 0, audio = null;
 
@@ -3217,6 +3223,7 @@ i.now { background: var(--lamp); }
     library: 'M4 6h16v12H4z M10 9.5l5 2.5-5 2.5z M8 21h8',
     favourites: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.500-7 10-7 10z',
     money: 'M3 7h18v11H3z M12 10a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+    move: 'M3 11l9-7 9 7 M5 10v10h14V10 M10 20v-6h4v6',
     journal: 'M6 4h11a1 1 0 0 1 1 1v15H7.5A1.5 1.5 0 0 1 6 18.5z M6 18.5A1.5 1.5 0 0 1 7.5 17H18 M9.5 8h5 M9.5 11h3.5',
     settings: 'M4 7h10 M18 7h2 M16 5v4 M4 17h2 M10 17h10 M8 15v4',
     plus: 'M12 5v14 M5 12h14', x: 'M6 6l12 12 M18 6L6 18', left: 'M14.5 6l-6 6 6 6', right: 'M9.5 6l6 6-6 6',
@@ -4011,7 +4018,7 @@ i.now { background: var(--lamp); }
       return;
     }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || $('sheet').open || $('app').hidden || Date.now() - typedAt < 1200) return;
-    if (e.key >= '1' && e.key <= '8') { go(MENUS[+e.key - 1][0], { quiet: true }); }
+    if (e.key >= '1' && e.key <= '9') { go(MENUS[+e.key - 1][0], { quiet: true }); }
     else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); jumpToAsk(); }
     else if (e.key === '/') { e.preventDefault(); go('week', { quiet: true }); var q = $('search'); if (q) q.focus(); }
   }
@@ -5835,6 +5842,7 @@ i.now { background: var(--lamp); }
 <script src="swim.js"></script>
 <script src="money.js"></script>
 <script src="photos.js"></script>
+<script src="move.js"></script>
 <script src="library.js"></script>
 <script src="favourites.js"></script>
 <script>WP.app.start();</script>
