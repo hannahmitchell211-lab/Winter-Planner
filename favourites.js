@@ -100,8 +100,9 @@
   A.views.favourites = {
     render: function (box) {
       var list = S.get().favourites.slice().reverse();
-      A.patch(box, h('div.pageview.favouritesview', null, h('div.bar', null, h('h1.title', { text: 'Favourites' })),
-        h('section.panel.glass.lens', { 'aria-label': 'Currently enjoying', style: 'gap:.8rem;flex:none' },
+      A.patch(box, h('div.pageview.favouritesview', null, h('div.bar', null, h('h1.title', { text: 'Lists' })),
+        h('section.panel.glass.lens', { 'aria-label': 'Favourites', style: 'gap:.8rem;flex:none' },
+          h('h2', { text: 'Favourites' }),
           h('form', { onsubmit: save, style: 'display:flex;flex-wrap:wrap;gap:.5rem;align-items:center' },
             field('title', 'What are you enjoying?', 200), field('note', 'Note (optional)', 500),
             h('label', { key: 'pic-' + picks, style: 'flex:1 1 100%' }, 'Picture ', h('input', { type: 'file', accept: 'image/*', onchange: choose })),
