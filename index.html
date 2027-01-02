@@ -1055,7 +1055,7 @@ i.now { background: var(--lamp); }
     state.habits.forEach(function (h) {
       for (n = 0, d = start; n < 7 && d <= last; n++, d = addDays(d, 1)) {
         if (h.log[d]) o.kept++;
-        if (h.log[d] || (scheduled(h, d) && d >= h.created)) o.due++;
+        if (h.log[d] || (!h.times && scheduled(h, d) && d >= h.created)) o.due++;
       }
     });
     for (n = 0, d = start; n < 7; n++, d = addDays(d, 1)) if ((state.water[d] || []).length) { o.waterDays++; state.water[d].forEach(function (e) { o.water += e.ml; }); }
@@ -1070,8 +1070,21 @@ i.now { background: var(--lamp); }
   function spanDays(item) { return item && item.date && item.end && !item.repeat && item.end > item.date ? diffDays(item.date, item.end) + 1 : 1; }
 
   /* ---- habits ---- */
-  function scheduled(h, date) { return !h.days || !h.days.length || h.days.length === 7 || h.days.indexOf(dow(date)) >= 0; }
+  function weekStart(d) { return addDays(d, -((dow(d) + 6) % 7)); }
+  function weekCount(h, date) { var a = weekStart(date), n = 0, i; for (i = 0; i < 7; i++) if (h.log[addDays(a, i)]) n++; return n; }
+  /* Habits with a weekly target count their streak in weeks (Monday to Sunday). */
+  function weekStreak(h, today, best) {
+    var w = weekStart(today), run = 0, top = 0, i;
+    var first = weekStart(Object.keys(h.log).sort()[0] || today);
+    if (weekCount(h, w) < h.times) w = addDays(w, -7);
+    for (i = 0; i < 600 && w >= first; i++, w = addDays(w, -7)) {
+      if (weekCount(h, w) >= h.times) { run++; if (run > top) top = run; } else { if (!best) break; run = 0; }
+    }
+    return best ? top : run;
+  }
+  function scheduled(h, date) { if (h.times) return !!(h.log && h.log[date]) || weekCount(h, date) < h.times; return !h.days || !h.days.length || h.days.length === 7 || h.days.indexOf(dow(date)) >= 0; }
   function streak(h, today) {
+    if (h.times) return weekStreak(h, today);
     var log = h.log || {}, d = today, n = 0, i;
     if (!log[d]) d = addDays(d, -1);
     for (i = 0; i < 4000; i++, d = addDays(d, -1)) {
@@ -1082,6 +1095,7 @@ i.now { background: var(--lamp); }
     return n;
   }
   function bestStreak(h, today) {
+    if (h.times) return weekStreak(h, today, true);
     var log = h.log || {}, keys = Object.keys(log).sort();
     if (!keys.length) return 0;
     var d = keys[0], best = 0, run = 0, guard = 0;
@@ -2611,7 +2625,7 @@ i.now { background: var(--lamp); }
       return out.length ? out : null;
     });
     b.habits = arr(d.habits).filter(function (h) { return h && typeof h.name === 'string' && h.id; }).map(function (h) {
-      return { id: String(h.id), name: str(h.name, 200), days: arr(h.days).filter(function (x) { return x >= 0 && x <= 6; }), created: D.isDateStr(h.created) ? h.created : D.fromDate(new Date()), log: dateMap(h.log, function (v) { return v ? 1 : null; }) };
+      return { id: String(h.id), name: str(h.name, 200), times: h.times >= 1 && h.times <= 6 ? Math.round(h.times) : 0, days: arr(h.days).filter(function (x) { return x >= 0 && x <= 6; }), created: D.isDateStr(h.created) ? h.created : D.fromDate(new Date()), log: dateMap(h.log, function (v) { return v ? 1 : null; }) };
     });
     b.goals = arr(d.goals).filter(function (g) { return g && typeof g.title === 'string' && g.id; }).map(function (g) {
       var t = obj(g.target), o = { id: String(g.id), title: str(g.title, 300), why: str(g.why, 1000), month: g.month >= 1 && g.month <= 12 ? Math.round(g.month) : null, habitId: g.habitId ? String(g.habitId) : null, done: !!g.done, created: D.isDateStr(g.created) ? g.created : D.fromDate(new Date()) };
@@ -5411,7 +5425,12 @@ i.now { background: var(--lamp); }
     } });
   }
   A.editHabit = editHabit;
-  function daysText(hb) { return D.repeatText({ freq: 'week', days: hb.days.length ? hb.days : [0, 1, 2, 3, 4, 5, 6] }); }
+  var newTimes = 0;
+  function timesPick(value, pick, fk) {
+    return h('label', { key: 'tp-' + fk }, 'How often ', h('select.field', { value: String(value), 'data-fk': fk, onchange: function () { pick(+this.value); } },
+      [0, 1, 2, 3, 4, 5, 6].map(function (n) { return h('option', { value: String(n), selected: n === value, text: n ? n + (n === 1 ? ' time a week' : ' times a week') : 'On chosen days' }); })));
+  }
+  function daysText(hb) { if (hb.times) { var a = D.addDays(A.today(), -((D.dow(A.today()) + 6) % 7)), n = 0, i; for (i = 0; i < 7; i++) if (hb.log[D.addDays(a, i)]) n++; return n + ' of ' + hb.times + ' this week'; } return D.repeatText({ freq: 'week', days: hb.days.length ? hb.days : [0, 1, 2, 3, 4, 5, 6] }); }
   function habitGrid(hb) {
     var t = A.today(), ws = A.profile().weekStart, start = D.addDays(D.startOfWeek(t, ws), -15 * 7), cells = [], w, r;
     for (r = 0; r < 7; r++) for (w = 0; w < 16; w++) (function (d) {
@@ -5426,17 +5445,17 @@ i.now { background: var(--lamp); }
   }
   function habitRow(hb) {
     var t = A.today(), on = !!hb.log[t], sched = D.scheduled(hb, t), n = D.streak(hb, t), best = D.bestStreak(hb, t);
-    function openHabit() { ui.habitEdit = { id: hb.id, name: hb.name, days: hb.days.length ? hb.days.slice() : [0, 1, 2, 3, 4, 5, 6] }; A.render(); }
+    function openHabit() { ui.habitEdit = { id: hb.id, name: hb.name, times: hb.times || 0, days: hb.days.length ? hb.days.slice() : [0, 1, 2, 3, 4, 5, 6] }; A.render(); }
     function shut() { ui.habitEdit = null; noteHabit(); }
     if (ui.habitEdit && ui.habitEdit.id === hb.id) {
       var e = ui.habitEdit;
       return h('li.habit.editing', { key: 'hb-' + hb.id }, h('form.habit-edit', { onsubmit: function (ev) {
         ev.preventDefault(); var v = e.name.trim(); if (!v) return;
         shut();
-        var undo = A.change(function (s) { var x = A.byId(s.habits, hb.id); if (x) { x.name = v; x.days = e.days.length === 7 ? [] : e.days.slice().sort(); } });
+        var undo = A.change(function (s) { var x = A.byId(s.habits, hb.id); if (x) { x.name = v; x.times = e.times || 0; x.days = x.times || e.days.length === 7 ? [] : e.days.slice().sort(); } });
         if (undo) A.toast('Saved', undo);
       } }, h('input.field', { type: 'text', value: e.name, 'aria-label': 'Habit name', 'data-fk': 'he-name', maxlength: 200, dir: 'auto', oninput: function () { e.name = this.value; noteHabit(); } }),
-        dayPick(e.days, function () { noteHabit(); A.render(); }, 'hed'), h('div.row-actions', null,
+        timesPick(e.times || 0, function (n) { e.times = n; noteHabit(); A.render(); }, 'he-times'), e.times ? null : dayPick(e.days, function () { noteHabit(); A.render(); }, 'hed'), h('div.row-actions', null,
         h('button.btn.ghost.danger', { type: 'button', 'data-fk': 'he-del', onclick: function () {
           shut();
           A.toast('Habit deleted', A.change(function (s) { s.habits = s.habits.filter(function (x) { return x.id !== hb.id; }); }));
@@ -5449,7 +5468,7 @@ i.now { background: var(--lamp); }
         h('div.habit-text', null,
           editHabit(hb, 'hn'),
           h('span.dim', null, h('button.ed-b', { type: 'button', title: 'Change the days', 'aria-label': daysText(hb) + '. Change the days', 'data-fk': 'hd-' + hb.id, text: daysText(hb), onclick: openHabit }), sched ? null : ' \u00b7 rest day today'),
-          h('span.habit-streak', null, h('b', { text: n }), n === 1 ? ' day in a row' : ' days in a row', best > n ? h('span.dim', { text: ' \u00b7 best ' + best }) : null)),
+          h('span.habit-streak', null, h('b', { text: n }), (hb.times ? ' week' : ' day') + (n === 1 ? '' : 's') + ' in a row', best > n ? h('span.dim', { text: ' \u00b7 best ' + best }) : null)),
         h('button.icon-btn', { type: 'button', 'aria-label': 'Change ' + hb.name, title: 'Change', 'data-fk': 'hx-' + hb.id, onclick: openHabit }, icon('pencil'))),
       habitGrid(hb));
   }
@@ -5509,11 +5528,11 @@ i.now { background: var(--lamp); }
           h('section.panel.glass.lens.tall', { 'aria-label': 'Your habits' },
             h('form.habit-add', { onsubmit: function (e) {
               e.preventDefault(); var i = this.querySelector('input'), v = i.value.trim(); if (!v) { i.focus(); return; }
-              var days = newDays.length === 7 ? [] : newDays.slice().sort();
+              var times = newTimes, days = times || newDays.length === 7 ? [] : newDays.slice().sort(); newTimes = 0;
               newDays = [0, 1, 2, 3, 4, 5, 6]; newName = ''; A.keep('habit', null); i.value = '';
-              A.toast('Habit added', A.change(function (s) { s.habits.push({ id: S.uid(), name: v, days: days, created: A.today(), log: {} }); }));
+              A.toast('Habit added', A.change(function (s) { s.habits.push({ id: S.uid(), name: v, times: times, days: days, created: A.today(), log: {} }); }));
               i.focus();
-            } }, name, dayPick(newDays, A.render, 'hnd'), h('button.btn.solid', { type: 'submit', text: 'Add habit' })),
+            } }, name, timesPick(newTimes, function (n) { newTimes = n; A.render(); }, 'hn-times'), newTimes ? null : dayPick(newDays, A.render, 'hnd'), h('button.btn.solid', { type: 'submit', text: 'Add habit' })),
             list.length ? h('ul.habits.scroll', null, list.map(habitRow))
               : h('div.empty', null, h('p', { text: 'No habits yet.' }))),
           activityPanel())));
