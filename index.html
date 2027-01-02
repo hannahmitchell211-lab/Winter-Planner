@@ -837,7 +837,10 @@ i.now { background: var(--lamp); }
 }
 
 .journalview { overflow-y: auto; }
-.journalview > .two { flex: 0 0 auto; min-height: 46rem; }
+.journalview > .two { flex: 0 0 auto; min-height: 0; }
+.journalview .moods { flex-wrap: nowrap; gap: .25rem; flex: none; }
+.journalview .moods button { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: .15rem; padding: .3rem .1rem; font-size: .68rem; }
+.journalview textarea.page { height: 7rem; min-height: 7rem; flex: none; overflow-y: auto; }
 @media (max-width: 520px) { .rail button { font-size: .6rem !important; padding-left: 0 !important; padding-right: 0 !important; min-width: 0; } }
 .favouritesview { overflow-y: auto; }
 </style>
