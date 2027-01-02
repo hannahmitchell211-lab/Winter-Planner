@@ -848,6 +848,9 @@ i.now { background: var(--lamp); }
 .libraryview .scroll { overflow: visible; flex: none; }
 .libraryview .seg { flex-wrap: wrap; }
 .libraryview .seg button { flex: 1 0 auto; white-space: nowrap; }
+input[type=file] { color: transparent; width: 9rem; max-width: 100%; vertical-align: middle; font-size: .9rem; }
+input[type=file]::file-selector-button { width: 100%; min-height: 44px; margin: 0; border: 0; border-radius: 999px; background: linear-gradient(135deg, #f6c98a, #e5a659); color: #14203a; font: 600 .9rem 'Albert Sans', system-ui, sans-serif; cursor: pointer; box-shadow: 0 .25rem .8rem rgba(0,0,0,.3); }
+input[type=file]:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="planner-180.png">
