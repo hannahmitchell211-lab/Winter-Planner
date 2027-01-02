@@ -1,4 +1,4 @@
-const C = 'planner-v27';
+const C = 'planner-v28';
 const FILES = ['./', 'index.html', 'config.js', 'sync.js', 'library.js', 'move.js', 'photos.js', 'money.js', 'swim.js', 'favourites.js', 'manifest.webmanifest', 'planner-180.png', 'planner-192.png', 'planner-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES))));
 self.addEventListener('fetch', e => {

@@ -51,16 +51,22 @@
     A.render();
   }
   /* Each title always gets the same size and colour, worked out from its id. */
+  var WOOD = 'border-bottom:10px solid #6b4a2f;box-shadow:inset 0 -3px 5px rgba(0,0,0,.35)';
   function book(x) {
     var n = 0, i; for (i = 0; i < x.id.length; i++) n = (n * 31 + x.id.charCodeAt(i)) >>> 0;
-    var active = x.watching || x.later, hue = [210, 225, 195, 250, 28][n % 5];
+    var active = x.watching || x.later, colours = ['#6e2b2f', '#1f4e46', '#28446f', '#8a6a2f', '#4b3358', '#7a4526', '#33505c'];
     var label = x.title + (x.watching ? ', watching' : x.later ? ', on watch list' : ', watched');
-    return h('div', { key: 'b-' + x.id, style: 'height:9.5rem;display:flex;align-items:flex-end;padding:0 1px;border-bottom:5px solid rgba(238,244,251,.28)' },
+    /* The spine grows wider for long titles so the whole title always fits. */
+    var tall = Math.min(12.5, Math.max(8.5 + (n >> 6) % 4 * .5, x.title.length * .5 + 2.6));
+    var lines = Math.ceil(x.title.length / Math.floor((tall - 2.6) / .46)), wide = Math.max(1.9 + (n >> 3) % 4 * .22, lines * .95 + .8);
+    var band = function (pos) { return h('i', { key: pos, 'aria-hidden': 'true', style: 'position:absolute;left:0;right:0;' + pos + ':.6rem;height:.4rem;border-top:1px solid #e3c989;border-bottom:1px solid #e3c989;opacity:.8' }); };
+    return h('div', { key: 'b-' + x.id, style: 'height:13.4rem;display:flex;align-items:flex-end;padding:0 1px;max-width:100%;' + WOOD },
       h('button', { type: 'button', title: label, 'aria-label': label + '. Edit', onclick: function () { edit(x); },
-        style: 'width:' + (1.7 + (n >> 3) % 4 * .28) + 'rem;height:' + (6.2 + (n >> 6) % 6 * .5) + 'rem;padding:.4rem 0;border-radius:.35rem .35rem .1rem .1rem;overflow:hidden;color:var(--ice);' +
-          'background:linear-gradient(90deg,hsla(' + hue + ',42%,48%,.75),hsla(' + hue + ',42%,28%,.75));' +
-          (active ? 'box-shadow:inset 0 0 0 1.5px var(--lamp),0 0 .6rem rgba(242,184,102,.45)' : 'box-shadow:inset 0 0 0 1px var(--hair);opacity:.4') },
-        h('span', { text: x.title, style: 'writing-mode:vertical-rl;display:inline-block;max-height:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.78rem' })));
+        style: 'position:relative;display:flex;align-items:center;justify-content:center;width:' + wide + 'rem;max-width:100%;height:' + tall + 'rem;padding:1.25rem 0;border-radius:.3rem .3rem .08rem .08rem;color:#f6ead0;' +
+          'background:linear-gradient(90deg,rgba(0,0,0,.5),rgba(255,255,255,.16) 22%,rgba(255,255,255,.04) 55%,rgba(0,0,0,.45)),' + colours[n % colours.length] + ';' +
+          'box-shadow:inset 0 3px 0 rgba(241,236,224,.55),3px 0 6px rgba(0,0,0,.45)' + (active ? ',0 0 .8rem rgba(242,184,102,.9)' : ';filter:brightness(.78) saturate(.7)') },
+        band('top'), band('bottom'),
+        h('span', { text: x.title, dir: 'auto', style: 'writing-mode:vertical-rl;max-height:' + (tall - 2.5) + 'rem;overflow-wrap:anywhere;line-height:1.15;text-align:center;font:600 .76rem/1.2 Georgia,serif' })));
   }
   function seg(current, options, pick) {
     return h('div.seg', null, options.map(function (o) {
@@ -87,7 +93,7 @@
           seg(filter, [['all', 'All'], ['tv', 'TV'], ['movie', 'Movies'], ['watching', 'Watching'], ['later', 'Watch list']], function (v) { filter = v; }),
           h('input.field', { type: 'search', placeholder: 'Search titles', 'aria-label': 'Search titles', value: query, 'data-fk': 'lib-search', oninput: function () { query = this.value; A.render(); } }),
           list.length ? h('div.scroll', null,
-            h('div', { key: 'shelf', style: 'display:flex;flex-wrap:wrap;align-items:flex-end;row-gap:.6rem;margin-bottom:.8rem' }, list.map(book), h('div', { key: 'end', style: 'flex:1;height:9.5rem;border-bottom:5px solid rgba(238,244,251,.28)' })),
+            h('div', { key: 'shelf', style: 'display:flex;flex-wrap:wrap;align-items:flex-end;row-gap:.6rem;margin-bottom:.8rem' }, list.map(book), h('div', { key: 'end', style: 'flex:1;height:13.4rem;' + WOOD })),
             h('ul', { key: 'rows', style: 'list-style:none;padding-left:0' }, list.map(row))) : h('div.empty', null, h('p', { text: 'Nothing here yet.' })))));
     }
   };
