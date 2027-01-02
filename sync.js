@@ -49,7 +49,7 @@
     });
   }
   function local() { return JSON.parse(S.exportText()).data; }
-  function empty(d) { return !d.items.length && !d.habits.length && !d.goals.length && !d.library.length && !d.favourites.length && !d.money.bills.length && !d.money.bets.length && !d.money.sports.length && !d.move.tasks.length && !Object.keys(d.water).length && !Object.keys(d.journal).length; }
+  function empty(d) { return !d.items.length && !d.habits.length && !d.goals.length && !d.library.length && !d.favourites.length && !d.money.bills.length && !d.money.bets.length && !d.money.sports.length && !d.move.tasks.length && !d.wishlist.length && !Object.keys(d.water).length && !Object.keys(d.journal).length; }
   function apply(d) {
     if (same(d, local())) return;
     set('winterPlanner.beforeSync', local());
